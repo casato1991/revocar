@@ -341,7 +341,7 @@ function upd(){if(!draft)return;const t=total(draft);renderHist();
 function capFoto(f){return (f.txt??'').trim()||capOf(f)}
 function capOf(f){return[f.peca,f.lado&&'(lado '+f.lado.toLowerCase()+')'].filter(Boolean).join(' ')+(f.dano?(f.peca?': ':'')+f.dano.toLowerCase():'')+(f.obs?(f.peca||f.dano?' — ':'')+f.obs:'')}
 function waText(){const d=draft,v=d.veiculo,t=total(d),sh=cfg.nome||SHOP;
- const l=[`Olá${d.cliente.nome?', '+d.cliente.nome.split(' ')[0]:''}! Segue o orçamento Nº ${pad(d.num)} da ${sh}.`,''];
+ const l=[`*Orçamento RevoCar* – Nº ${pad(d.num)}`,'',`Olá${d.cliente.nome?', '+d.cliente.nome.split(' ')[0]:''}! Segue o seu orçamento da ${sh}. É só tocar no PDF para abrir.`,''];
  const car=[v.marca,v.modelo,v.ano,v.cor].filter(Boolean).join(' ');if(car||v.placa)l.push(`Veículo: ${car}${v.placa?' – placa '+v.placa.toUpperCase():''}`);
  const fs=d.fotos.filter(f=>capFoto(f));if(fs.length){l.push('','Serviços nas fotos (fotos no PDF):');fs.forEach(f=>l.push('• '+capFoto(f).replace(/\s+/g,' ')))}
  const its=d.itens.filter(i=>i.desc||num(i.mo)||num(i.mat));if(its.length){l.push('','Serviços:');its.forEach(i=>l.push(`• ${[i.desc,i.serv].filter(Boolean).join(' – ')}: ${brl(num(i.mo)+num(i.mat))}`))}
@@ -506,7 +506,7 @@ async function makePdf(mode){if(!draft)return;
  pdf.text('Aprovação do cliente',M,sigY+4);pdf.text(cfg.nome||SHOP,W-M-75,sigY+4);pdf.setTextColor(...HEAD);
  // rodapé
  const np=pdf.getNumberOfPages();if(np>1)for(let p=1;p<=np;p++){pdf.setPage(p);pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(...GR);pdf.text(`Página ${p} de ${np}`,W-M,292,{align:'right'})}
- const blob=pdf.output('blob');const name=`Orcamento ${pad(d.num)}${v.placa?' '+v.placa.toUpperCase().replace(/[^A-Z0-9]/g,''):''}.pdf`;
+ const blob=pdf.output('blob');const name=`Orcamento RevoCar ${pad(d.num)}${v.placa?' '+v.placa.toUpperCase().replace(/[^A-Z0-9]/g,''):''}.pdf`;
  try{const file=new File([blob],name,{type:'application/pdf'});
   if(mode==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:waText()})}catch(e){if(e&&e.name==='AbortError'){toast('Envio cancelado');return}throw e}toast('PDF enviado')}
   else{if(mode==='share')toast('Este aparelho não envia arquivo direto. Baixei o PDF: anexe no WhatsApp.',5000);await dl.save({filename:name,data:blob});if(mode!=='share')toast('PDF baixado: '+name,4000)}
