@@ -44,6 +44,14 @@ nav{display:flex;gap:6px;flex-wrap:wrap}
 nav button{background:rgb(0 0 0/.45);color:#fff;border:1px solid #3a424b;border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer;font-weight:600}
 nav button.on{background:var(--acc);border-color:var(--acc)}
 </style>
+<style>
+#gate{position:fixed;inset:0;z-index:50;background:#0c0c0e;color:#fff;display:grid;place-items:center;padding:20px}
+#gate .in{width:100%;max-width:360px;text-align:center;display:grid;gap:14px}
+#gate img{width:min(280px,80%);margin:0 auto}
+#gate input{background:#16181c;border-color:#3a424b;color:#fff;text-align:center;font-size:18px}
+#gate p{margin:0;color:#b9c1c9;font-size:14px}#gate .err{color:#ff7a6e;min-height:20px}
+</style>
+<div id="gate"><form class="in" id="gateF" autocomplete="off"><img src="logo.jpg" alt="RevoCar Recuperadora Automotiva"><p>Digite a senha para usar o app de orçamentos.</p><input type="password" id="gateP" placeholder="Senha" aria-label="Senha" autocomplete="current-password"><button class="btn pri" type="submit">Entrar</button><p class="err" id="gateE"></p></form></div>
 <header>
  <div class="hwrap">
   <div class="brand"><img id="shopLogo" src="logo.jpg" alt="RevoCar Recuperadora Automotiva"><h1 id="shopName" class="hide"></h1><p id="shopSub" class="vh">Orçamentos</p></div>
@@ -230,6 +238,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
    <p class="v" style="margin:0 0 12px">Faça um backup de vez em quando. Ele também serve para passar os orçamentos do celular para o computador (ou o contrário): baixe aqui e restaure no outro aparelho.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" id="btnBak">Baixar backup</button><button class="btn" id="btnRest">Restaurar backup</button><input type="file" id="restIn" accept=".json,application/json" class="hide"></div>
    <p class="v" id="bakInfo" style="font-size:13px;margin:10px 0 0"></p>
+   <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><button class="btn" id="btnLock">Bloquear o app neste aparelho</button> <span class="v" style="font-size:13px">Na próxima vez, vai pedir a senha de novo.</span></div>
   </div>
  </div>
 </section>
@@ -535,6 +544,7 @@ function bakInfo(){$('bakInfo').textContent=`${orcs.length} orçamento(s) guarda
 $('btnBak').onclick=async()=>{try{toast('Preparando backup…',20000);const fotos={};const keys=await IDB.keys('fotos');for(const k of keys){const b=await IDB.get('fotos',k);if(b)fotos[k]=await b2d(b)}
  const data=JSON.stringify({app:'revocar',v:1,em:new Date().toISOString(),cfg,orcs,fotos});const t=today();
  await dl.save({filename:`Backup RevoCar ${t}.json`,data:new Blob([data],{type:'application/json'})});toast('Backup baixado ✔',4000)}catch(e){toast('Não consegui fazer o backup: '+(e?.message||e),5000)}};
+$('btnLock').onclick=()=>{try{localStorage.removeItem(okKey)}catch{}location.reload()};
 $('btnRest').onclick=()=>$('restIn').click();
 $('restIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());if(j.app!=='revocar')throw new Error('arquivo não é um backup da RevoCar');
@@ -545,6 +555,15 @@ $('restIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   urlCache.clear();bakInfo();renderList();toast('Backup restaurado ✔',4000)}catch(err){toast('Não consegui restaurar: '+(err?.message||err),6000)}};
 $('navCfg').addEventListener('click',()=>setTimeout(bakInfo,50));
 
+/* ---------- senha ---------- */
+const PASS_H='d4426fb7ae2c91b0f51b1e38477dbc509a96bc5c05c22554bfd16831451879dd';
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const okKey='revocar_ok';let unlocked=false;
+try{if(localStorage.getItem(okKey)===PASS_H){unlocked=true;$('gate').remove()}}catch{}
+if(!unlocked)setTimeout(()=>$('gateP')?.focus(),100);
+$('gateF')?.addEventListener('submit',async e=>{e.preventDefault();const v=$('gateP').value.trim();
+ let h='';try{h=await sha('revocar-app:'+v)}catch{$('gateE').textContent='Abra o app pelo endereço com https.';return}
+ if(h===PASS_H){try{localStorage.setItem(okKey,PASS_H)}catch{}$('gate').remove()}else{$('gateE').textContent='Senha incorreta. Tente de novo.';$('gateP').select()}});
 /* ---------- início ---------- */
 const timer=0;
 function snap(){}
